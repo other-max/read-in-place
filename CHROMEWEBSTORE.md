@@ -63,11 +63,12 @@ Render with `store/screenshots/render.sh` (headless Chrome, real content scripts
 |------------|------|---------------|
 | tts | permissions | Speaks the page's text with the voices available in Chrome, and receives word events so the extension can highlight the word being spoken. Also speaks a short sentence silently (volume 0) at rising speeds to measure how fast the user's voice can really go. |
 | storage | permissions | Saves the user's settings (voice, speed, and highlight colors) and each measured voice's speed table and pace, so the speed shown matches the speed heard. Nothing is sent anywhere. |
-| activeTab | permissions | Gives access to the current tab only when the user presses the shortcut, clicks the toolbar icon, or picks a Glint Reader item from the right-click menu there. The extension has no host permissions and can't see any page otherwise. |
+| activeTab | permissions | Gives access to the current tab only when the user presses the shortcut, clicks the toolbar icon, or picks a Glint Reader item from the right-click menu there. The extension can't see any page otherwise. |
 | scripting | permissions | Injects the reader's scripts and highlight styles into the tab the user just started it on, using the access activeTab grants. All scripts ship in the package. |
 | contextMenus | permissions | Adds a Glint Reader submenu with "Read aloud" and "Read aloud from here" to the right-click menu when text is selected. Choosing one starts the reader on that tab, which grants activeTab access the same way the toolbar icon does. |
 | ttsEngine | permissions | Registers Glint Reader's four built-in voices ("Glint built-in") as a Chrome speech engine, so they work on computers with no usable system voices. Speech is made on the device by a voice model that ships in the package. |
 | offscreen | permissions | Opens one hidden extension page that runs the built-in voice model and plays its audio, since a service worker can't play sound. It opens only while a built-in voice is speaking. |
+| http://\*/\*, https://\*/\* | optional_host_permissions | Nothing is granted at install. When the user picks Read aloud on text inside a frame from another site (for example a document an app shows in its own frame), activeTab doesn't reach that frame. Glint Reader then opens a small window that asks to read frames from that one site, and Chrome asks the user to confirm. Only that site is granted. |
 | (none) | host_permissions | None requested. |
 
 **Remote code:** No. All code ships in the package, including the voice model and its
@@ -140,6 +141,7 @@ https://navica.llc/tools/glint-reader/ (also the manifest `homepage_url`)
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
+| 0.2.10 | 2026-11-16 | Built-in voices start right away after a jump or at the top of a page, instead of finishing a sentence the reader skipped. Pages that redraw their text, such as web apps, no longer make the reader repeat sentences or lose its highlight. Text in a frame from another site, such as Claude's document view, can be read after a one-time OK for that site. Adds optional host permissions, asked for one site at a time. | Draft |
 | 0.2.9 | 2026-11-13 | The start shortcut is now Alt+Shift+G (Option+Shift+G on a Mac). Chrome reserves Alt+Shift+R, so the old shortcut never worked. The settings page and toolbar tooltip show the shortcut Chrome assigned, and say when none is set. | Draft |
 | 0.2.8 | 2026-11-13 | Built-in voices read smoothly: long sentences no longer pause partway, the next few sentences are made ahead of time, and Chrome's media icon no longer flickers in the toolbar while reading. | Draft |
 | 0.2.7 | 2026-11-12 | Built-in voices are never measured: the settings page no longer runs a minute of silent measuring, and their top speed is 4x. No more errors when a tab closes while reading. | Draft |

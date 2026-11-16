@@ -148,13 +148,20 @@ function chunks(words) {
   return out;
 }
 
-// Turns text into audio parts: [{ audio: Float32Array (24 kHz), words: [{ charIndex, t }] }].
-// speed is the model's own speed. onPart is called as each part is ready.
-export async function synth(text, { voice = 'af_heart', lang = 'en-US', speed = 1, onPart } = {}) {
+// Everything made for a text: [{ audio: Float32Array (24 kHz), words: [{ charIndex, t }] }].
+export async function synth(text, opts = {}) {
+  const out = [];
+  for await (const p of parts(text, opts)) { out.push(p); opts.onPart?.(p); }
+  return out;
+}
+
+// Makes a text's audio one part at a time. speed is the model's own speed. The caller can
+// stop asking between parts, to make something more urgent first.
+export async function* parts(text, { voice = 'af_heart', lang = 'en-US', speed = 1 } = {}) {
   await load();
   const words = await tokenize(text, lang);
   const st = await style(voice);
-  const parts = [], groups = chunks(words);
+  const groups = chunks(words);
   for (const [gi, group] of groups.entries()) {
     const ids = [0], first = [];
     group.forEach((w, i) => {
@@ -188,8 +195,6 @@ export async function synth(text, { voice = 'af_heart', lang = 'en-US', speed = 
       audio,
       words: group.map((w, i) => ({ charIndex: w.charIndex, t: times[i] - from / SR })),
     };
-    parts.push(part);
-    onPart?.(part);
+    yield part;
   }
-  return parts;
 }

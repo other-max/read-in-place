@@ -32,3 +32,7 @@ td { padding: 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; 
 td:first-child { width: 42%; padding-right: 12px; }
 kbd { font: 12px ui-monospace, monospace; border: 1px solid var(--line); border-bottom-width: 2px;
   border-radius: 4px; padding: 1px 5px; background: var(--bg); }
+.ask { padding: 24px 20px; }
+.ask h1 { font-size: 19px; margin-bottom: 12px; }
+.ask p { margin: 0 0 12px; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }

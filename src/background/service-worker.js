@@ -43,14 +43,14 @@ function makeMenus() {
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   const m = MENU[info.menuItemId];
   // Read where the selection is: it may be inside a frame, which has its own selection.
-  if (m) toPage(tab, { type: 'read', toEnd: m.whole }, info.frameId || 0);
+  if (m) toPage(tab, { type: 'read', toEnd: m.whole }, info.frameId || 0, info.frameUrl);
 });
 
 const toggle = tab => toPage(tab, { type: 'toggle' });
 
 // Sends a command to the reader in a frame of the tab, loading the content scripts first if
 // needed. Without a frame: the frame already reading, or else the top frame.
-async function toPage(tab, msg, frameId) {
+async function toPage(tab, msg, frameId, frameUrl) {
   tab = await activeTab(tab);
   if (!tab?.id) return;
   frameId ??= readerFrame.get(tab.id) ?? 0;
@@ -65,6 +65,9 @@ async function toPage(tab, msg, frameId) {
   } catch (e) {
     // chrome:// pages, the Web Store, and frames from another site that the click didn't
     // grant access to are off limits.
+    // A frame from another site, such as a document an app shows in its own frame: ask
+    // once for that site, then read.
+    if (frameId !== 0 && await askForFrame(tab.id, frameId, frameUrl, msg)) return;
     console.warn('Glint Reader: could not start on this page', e);
     flash(tab.id);
     if (frameId !== 0) {
@@ -72,6 +75,19 @@ async function toPage(tab, msg, frameId) {
       toPage(tab, { type: 'notice', text: "Glint Reader can't reach the text inside that frame" }, 0);
     }
   }
+}
+
+// Opens a small window that asks to read inside frames from one site. Chrome only lets an
+// extension page ask, not the service worker or the page. Returns false if there's nothing
+// to ask: the site is already allowed, or the frame has no site of its own (about:blank).
+async function askForFrame(tabId, frameId, frameUrl, msg) {
+  let origin;
+  try { origin = new URL(frameUrl).origin; } catch { return false; }
+  if (!/^https?:/.test(origin)) return false;
+  if (await chrome.permissions.contains({ origins: [origin + '/*'] })) return false;
+  const q = new URLSearchParams({ origin, tab: tabId, frame: frameId, toEnd: msg.toEnd ? 1 : 0 });
+  await chrome.windows.create({ url: `options/allow.html?${q}`, type: 'popup', width: 480, height: 320 });
+  return true;
 }
 
 async function send(tabId, msg, frameId = 0) {
@@ -128,6 +144,9 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
       if (C.isGlint(msg.voiceName)) { respond({}); break; } // exact speed, nothing to measure
       calibrate(msg.voiceName).then(respond);
       return true;
+    case 'frameAllowed': // from options/allow.html, after the user said yes
+      toPage({ id: msg.tabId }, { type: 'read', toEnd: msg.toEnd }, msg.frameId);
+      break;
     case 'openSettings':
       chrome.runtime.openOptionsPage();
       break;
@@ -152,15 +171,15 @@ async function speak(tabId, frameId, msg) {
   const v = voices.find(x => x.voiceName === msg.voiceName);
   const opts = { rate: C.engineRate(v, caps, msg.rate || 1), enqueue: false, onEvent: relay };
   if (msg.voiceName) opts.voiceName = msg.voiceName;
+  // Built-in voices take a moment to make speech, so the next few sentences are made ahead.
+  // They are sent after this one reaches the voice page, so they never get in its way.
+  engineAhead = msg.ahead?.length && C.isGlint(msg.voiceName) ?
+    { type: 'prefetch', texts: msg.ahead, voiceName: msg.voiceName, rate: opts.rate } : null;
   try {
     const p = chrome.tts.speak(msg.text, opts);
     p?.catch?.(e => relay({ type: 'error', errorMessage: String(e?.message || e) }));
   } catch (e) {
     relay({ type: 'error', errorMessage: String(e?.message || e) });
-  }
-  // Built-in voices take a moment to make speech, so start on the next few sentences now.
-  if (msg.ahead?.length && C.isGlint(msg.voiceName)) {
-    toOffscreen({ type: 'prefetch', texts: msg.ahead, voiceName: msg.voiceName, rate: opts.rate });
   }
 }
 
@@ -169,6 +188,7 @@ async function speak(tabId, frameId, msg) {
 // chrome.tts like any other. The model runs and plays in an offscreen page.
 
 let engine = null; // { id, send } for the utterance our engine is speaking
+let engineAhead = null; // prefetch to send once the next utterance has gone to the voice page
 let engineSeq = 0;
 let offscreenReady = null;
 
@@ -201,8 +221,11 @@ async function toOffscreen(msg) {
 chrome.ttsEngine.onSpeak.addListener(async (text, options, sendTtsEvent) => {
   const id = ++engineSeq;
   engine = { id, send: sendTtsEvent };
+  const ahead = engineAhead;
+  engineAhead = null;
   const ok = await toOffscreen({ type: 'speak', id, text, voiceName: options.voiceName,
     rate: options.rate ?? 1, volume: options.volume ?? 1 });
+  if (ok && ahead) toOffscreen(ahead);
   if (!ok && engine?.id === id) {
     sendTtsEvent({ type: 'error', errorMessage: 'The built-in voice could not start.' });
     engine = null;

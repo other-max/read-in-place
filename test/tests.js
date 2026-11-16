@@ -175,6 +175,17 @@
       if (t[1] !== 'The first paragraph has bold and italic words.') throw JSON.stringify(t);
       if (!t[2].startsWith('It also has a link')) throw JSON.stringify(t);
     },
+    async 'reader: keeps its place when the page draws the text again'() {
+      scrollTo(0, 0);
+      await fresh();
+      await waitFor(() => lastSpeak().startsWith('The first paragraph'), 5000);
+      const p1 = $('p1');
+      p1.replaceWith(p1.cloneNode(true)); // as a web app re-render does: same text, new nodes
+      await waitFor(() => lastSpeak().startsWith('It also has a link'), 5000);
+      await waitFor(() => wordText() && [...CSS.highlights.get('rip-word')][0].startContainer.isConnected, 2000);
+      const t = speaks().map(x => x.text);
+      if (t.filter(x => x.startsWith('The first paragraph')).length !== 1) throw JSON.stringify(t);
+    },
     async 'reader: sends the next few sentences ahead, in order'() {
       scrollTo(0, 0);
       await fresh();

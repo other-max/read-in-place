@@ -1,6 +1,6 @@
 # Privacy Policy for Glint Reader
 
-Effective: 2026-11-12
+Effective: 2026-11-16
 
 Published at https://navica.llc/tools/glint-reader/privacy/. Keep this file and that page in step.
 
@@ -14,6 +14,11 @@ nothing, and it sends nothing to us.
   shortcut, click its toolbar icon, or choose Read aloud from the right-click menu on that tab. It then reads the visible text of that page so
   it can speak it and highlight each word. The text is used on the spot and is never stored or
   sent to us.
+- **Text in frames from other sites, only if you allow it.** Some pages show text in a frame
+  from another site, such as a document an app shows in its own frame. When you choose Read
+  aloud there, Glint Reader asks to read frames from that one site. If you allow it, Chrome
+  remembers that until you take it back in the extension's settings. The extension still reads
+  that text only when you start it, and handles it the same way as any page text.
 
 ## What the extension stores
 

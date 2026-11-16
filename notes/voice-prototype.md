@@ -31,7 +31,10 @@ the OS gives Chrome. On Linux, Chrome only sees Google's online voices, and thos
   each run was an `<audio>` element, and Chrome showed its media controls icon in the
   toolbar for every run over about 5 seconds, so the icon came and went while reading.
 - When the reader speaks a sentence, the service worker also sends the next three (up to
-  about 600 characters) to be made ahead of time, in order. Restarting from a word after a pause or a speed change reuses audio already
+  about 600 characters) to be made ahead of time, in order, after the sentence itself.
+- The worker makes one part at a time for whatever is at the front of its queue (0.2.10). A
+  spoken sentence jumps the queue, so after a jump it starts once the part being made now is
+  done, not after a whole sentence the reader skipped. Restarting from a word after a pause or a speed change reuses audio already
   made for that sentence: it seeks to the word and changes the playback rate, so there is no
   wait.
 

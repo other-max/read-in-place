@@ -4,7 +4,7 @@ Goal: read any normal web page aloud in place, with the spoken word highlighted 
 page, click-to-start, keyboard navigation, and adjustable speed. No reading mode, no popup
 window, no layout changes.
 
-Status: v0.2.8 (renamed from Read in Place in 0.2.0). v0.1.2 was built and tested by hand in Chrome. All 68 tests on the in-page suite pass.
+Status: v0.2.10 (renamed from Read in Place in 0.2.0). v0.1.2 was built and tested by hand in Chrome. All 69 tests on the in-page suite pass.
 
 ## Architecture (as built)
 
@@ -101,8 +101,10 @@ hand after loading `src/` unpacked.
   Untested on those versions. A component that was hidden
   or had no shadow root yet at the last rebuild isn't watched, so text it draws later is
   picked up only when something else on the page changes. Frames are read only through the
-  right-click menu, and only frames the click grants access to (same site, about:blank, srcdoc).
-  A frame from another site gets a notice in the top frame instead.
+  right-click menu. A frame from another site (Claude's document view, embedded editors)
+  needs a one-time OK per site (0.2.10): a small Glint Reader window asks, using an optional
+  host permission for just that site, then reading starts. Frames with no site of their own
+  that the click doesn't reach still get a notice in the top frame.
 - Online voices often top out near 2x.
 - Chrome installed as a Linux Flatpak has no voices: its sandbox has neither libspeechd nor
   the speech-dispatcher socket. The extension says so on start, and the settings page explains
@@ -207,4 +209,28 @@ Alt+Period, Alt+Comma), Okta (Alt+O), Bitwarden (Ctrl+Shift+U, L, 9), Dark Reade
 (Alt+Shift+D, A), and Loom (Alt+Shift+L). Chrome never steals a key another extension already
 holds; it leaves ours unset instead. So the settings page and the toolbar tooltip show the
 shortcut Chrome really assigned, and the settings page says when none is set.
+
+## Busy pages, jumps, and frames from other sites (0.2.10)
+
+Reported: on some pages the reader sat on a heading without speaking, and moving on with the
+keys started partway into a sentence or at the next heading. Claude's document view would not
+read at all.
+
+- The voice worker made whole sentences, one at a time. Read-ahead for the next sentences
+  could reach the worker before the sentence being spoken, and a jump (keys, a click) waited
+  for a whole sentence the reader had already skipped. The worker now makes one part at a
+  time and always works on the front of its queue, so a spoken sentence starts after the part
+  being made now. The service worker also sends the read-ahead only after the sentence itself.
+- Pages that draw their text again as new nodes (web apps re-render) left the reader's place
+  pointing at removed nodes. It fell back to the first sentence on screen and read the same
+  sentences over and over, with no highlight. It now finds the same block of text again,
+  nearest to where it was, and keeps the highlight on the new nodes.
+- Frames from another site: activeTab covers only the tab's own site, so the right-click
+  menu couldn't run in them. `optional_host_permissions` lists all http and https sites, but
+  the extension asks for one site at a time, only when a read in such a frame fails, through
+  `options/allow.html` (Chrome lets only extension pages ask).
+- Slurring at 2x to 3x: the model runs at up to 1.75x and the rest is a time stretch. A
+  slower model speed costs more work. On the 16-core test machine, work per second heard at
+  3x is about 0.83 s at model speed 1.75 and 0.98 s at 1.5, so 1.75 stays until a listen on
+  `test/voice-compare.html` says otherwise.
 

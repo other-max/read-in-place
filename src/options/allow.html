@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Glint Reader: read inside this frame?</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main class="ask">
+    <h1>Read text from <span id="site"></span>?</h1>
+    <p>This text is in a frame from another site, so Glint Reader needs your OK to read it. You only need to allow each site once.</p>
+    <p class="hint">Glint Reader reads the text on this device. Nothing is sent anywhere. You can take this back in Chrome's extension settings.</p>
+    <div class="row">
+      <button id="allow" type="button" class="primary">Allow and read</button>
+      <button id="cancel" type="button">Not now</button>
+    </div>
+    <p class="status" id="status" role="status"></p>
+  </main>
+  <script src="allow.js"></script>
+</body>
+</html>
