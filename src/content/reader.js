@@ -163,12 +163,26 @@
 
   const pastEnd = (pos, end) => !!end && (pos.b > end.b || (pos.b === end.b && pos.off >= end.off));
 
-  // Rebuild after the page changed, keeping our place by DOM position.
+  // Rebuild after the page changed, keeping our place by DOM position, or by text when the
+  // page drew that text again as new nodes (web apps such as Claude often do).
   // atEnd: anchor on the end of the current sentence (used when moving on to the next one).
   function rebuildKeeping(atEnd) {
-    const b = block(), s = sent();
-    const pt = M.domPoint(b, atEnd ? s.end : st.pos.off, atEnd);
+    const b = block(), s = sent(), oldB = st.pos.b, off = atEnd ? s.end : st.pos.off;
+    const pt = M.domPoint(b, off, atEnd);
     rebuild();
+    if (!pt?.[0].isConnected) {
+      // The same text, nearest to where it was.
+      let bi = -1;
+      st.model.blocks.forEach((x, i) => {
+        if (x.text === b.text && (bi < 0 || Math.abs(i - oldB) < Math.abs(bi - oldB))) bi = i;
+      });
+      if (bi >= 0) {
+        const nb = st.model.blocks[bi], ss = M.sentences(nb);
+        const si = M.sentenceAt(ss, atEnd ? Math.max(0, off - 1) : off);
+        st.pos = { b: bi, s: si, off: atEnd ? ss[si].start : M.wordAt(nb, ss[si], off).start };
+        return true;
+      }
+    }
     if (pt && pt[0].isConnected) {
       const loc = M.locate(st.model, pt[0], pt[1]);
       if (loc) {
@@ -300,6 +314,12 @@
   }
 
   function paintWord(off) {
+    // The page drew the text again as new nodes: find it, so the highlight stays on screen.
+    if (!M.domPoint(block(), off, false)?.[0]?.isConnected) {
+      const was = block().text;
+      if (!rebuildKeeping(false) || block().text !== was) return;
+      paintSentence();
+    }
     const b = block(), w = M.wordAt(b, sent(), off);
     st.pos.off = w.start;
     const rs = M.rangesOf(b, w.start, w.end);

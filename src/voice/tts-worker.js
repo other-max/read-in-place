@@ -1,6 +1,8 @@
 // Runs the voice model off the offscreen page's main thread, so word timing stays smooth
-// while the next sentence is being made. One job at a time; a spoken job jumps the queue.
-import { load, synth } from './kokoro.js';
+// while the next sentence is being made. Jobs are made one part at a time, always for the
+// job at the front of the queue. A spoken job jumps the queue, so it starts after the part
+// being made now, not after a whole sentence the reader may have skipped.
+import { load, parts } from './kokoro.js';
 
 const queue = [];
 let busy = false;
@@ -21,19 +23,26 @@ self.onmessage = ({ data: m }) => {
   }
 };
 
+const remove = job => { const i = queue.indexOf(job); if (i >= 0) queue.splice(i, 1); };
+
 async function pump() {
   if (busy) return;
   busy = true;
   while (queue.length) {
-    const job = queue.shift();
+    const job = queue[0];
     try {
-      await synth(job.text, {
-        voice: job.voice, lang: job.lang, speed: job.speed,
-        onPart: p => self.postMessage({ type: 'part', job: job.job, key: job.key, audio: p.audio, words: p.words },
-          [p.audio.buffer]),
-      });
-      self.postMessage({ type: 'done', job: job.job, key: job.key });
+      job.gen ||= parts(job.text, { voice: job.voice, lang: job.lang, speed: job.speed });
+      const r = await job.gen.next();
+      if (r.done) {
+        remove(job);
+        self.postMessage({ type: 'done', job: job.job, key: job.key });
+      } else {
+        const p = r.value;
+        self.postMessage({ type: 'part', job: job.job, key: job.key, audio: p.audio, words: p.words },
+          [p.audio.buffer]);
+      }
     } catch (e) {
+      remove(job);
       self.postMessage({ type: 'error', job: job.job, key: job.key, message: String(e?.message || e) });
     }
   }

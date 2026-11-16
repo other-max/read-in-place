@@ -1,0 +1,76 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Glint voice: compare fast speech</title>
+<!-- Plays one passage at a fast speed, made four ways, to judge slurring by ear.
+     Serve with: python3 scripts/serve-isolated.py .   then open
+     http://127.0.0.1:8777/test/voice-compare.html -->
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 680px; margin: 32px auto; padding: 0 16px; }
+  button { font: inherit; padding: 8px 12px; margin: 4px 0; width: 100%; text-align: left; cursor: pointer; }
+  .row { display: flex; gap: 12px; align-items: center; margin: 12px 0; }
+  #status { color: #666; min-height: 1.5em; }
+</style>
+<h1>Compare fast speech</h1>
+<p id="text">The committee, which had been meeting for most of the afternoon, finally agreed that the new library would open in the spring, provided that the contractors could finish the roof before the first heavy rains arrived.</p>
+<div class="row">
+  <label>Speed you hear
+    <select id="speed"><option>2</option><option>2.25</option><option selected>2.5</option><option>2.75</option><option>3</option></select>
+  </label>
+  <label>Voice
+    <select id="voice"><option value="af_heart">Heart</option><option value="af_bella">Bella</option><option value="am_michael">Michael</option><option value="bf_emma|en-GB">Emma</option></select>
+  </label>
+</div>
+<button data-model="1.75" data-way="glint">A. Voice model at 1.75x, rest by Glint's stretch (0.2.8 and later)</button>
+<button data-model="1.75" data-way="chrome">B. Voice model at 1.75x, rest by Chrome's audio player (0.2.7)</button>
+<button data-model="1.5" data-way="glint">C. Voice model at 1.5x, rest by Glint's stretch</button>
+<button data-model="1.25" data-way="glint">D. Voice model at 1.25x, rest by Glint's stretch</button>
+<button data-model="1" data-way="glint">E. Voice model at 1x, all by Glint's stretch</button>
+<p id="status">Loading the voice…</p>
+<script type="module">
+  import { load, synth } from '../src/voice/kokoro.js';
+  import { stretch } from '../src/voice/stretch.js';
+  const status = document.getElementById('status');
+  await load();
+  status.textContent = 'Ready. Pick one.';
+  const made = new Map();
+  let ctx, playing;
+  const join = parts => {
+    const n = parts.reduce((a, p) => a + p.audio.length, 0), out = new Float32Array(n);
+    let o = 0;
+    for (const p of parts) { out.set(p.audio, o); o += p.audio.length; }
+    return out;
+  };
+  const wav = f32 => {
+    const n = f32.length, buf = new ArrayBuffer(44 + n * 2), d = new DataView(buf);
+    const str = (o, s) => [...s].forEach((c, i) => d.setUint8(o + i, c.charCodeAt(0)));
+    str(0, 'RIFF'); d.setUint32(4, 36 + n * 2, true); str(8, 'WAVE'); str(12, 'fmt ');
+    d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true);
+    d.setUint32(24, 24000, true); d.setUint32(28, 48000, true); d.setUint16(32, 2, true);
+    d.setUint16(34, 16, true); str(36, 'data'); d.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) d.setInt16(44 + i * 2, Math.max(-1, Math.min(1, f32[i])) * 32767, true);
+    return new Blob([buf], { type: 'audio/wav' });
+  };
+  for (const b of document.querySelectorAll('button')) b.onclick = async () => {
+    playing?.stop?.(); playing?.pause?.();
+    const want = +document.getElementById('speed').value, model = Math.min(+b.dataset.model, want);
+    const [voice, lang = 'en-US'] = document.getElementById('voice').value.split('|');
+    const key = `${voice}|${model}`;
+    if (!made.has(key)) {
+      status.textContent = 'Making speech…';
+      made.set(key, join(await synth(document.getElementById('text').textContent, { voice, lang, speed: model })));
+    }
+    const pcm = made.get(key), rest = want / model;
+    status.textContent = `Playing ${b.textContent.slice(0, 2)} at ${want}x`;
+    if (b.dataset.way === 'chrome') {
+      const a = new Audio(URL.createObjectURL(wav(pcm)));
+      a.preservesPitch = true; a.playbackRate = rest; a.play(); playing = a;
+    } else {
+      ctx ||= new AudioContext({ sampleRate: 24000 });
+      await ctx.resume();
+      const out = stretch(pcm, rest), buf = ctx.createBuffer(1, out.length, 24000);
+      buf.copyToChannel(out, 0);
+      const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination); src.start();
+      playing = src;
+    }
+  };
+</script>
