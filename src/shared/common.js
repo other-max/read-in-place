@@ -19,11 +19,12 @@
   const PREFERRED = ['Samantha', 'Ava', 'Allison', 'Zoe', 'Evan', 'Nathan', 'Tom', 'Susan',
     'Alex', 'Daniel', 'Karen', 'Moira', 'Tessa', 'Serena'];
 
-  // Voices that ship inside the extension (src/voice). The model makes speech up to
-  // maxModelSpeed faster itself; past that, playback is sped up with pitch kept.
+  // Voices that ship inside the extension (src/voice). The model speaks at 1x and playback
+  // is sped up with pitch kept, which sounds clearer. A computer too slow to keep up has the
+  // model speak faster too, up to maxModelSpeed (offscreen.js, modelSpeed).
   const GLINT = {
     maxModelSpeed: 1.75,
-    // Speed is exact, so it's never measured. Prefetch keeps up to about 3x; 4x has short gaps.
+    // Speed is exact, so it's never measured.
     maxSpeed: 4,
     voices: [
       { id: 'af_heart', voiceName: 'Heart (Glint built-in)', lang: 'en-US', gender: 'female' },

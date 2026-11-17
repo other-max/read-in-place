@@ -12,7 +12,7 @@ const TEXTS = [
   'It was a bright cold day in April, and the clocks were striking thirteen.',
 ];
 window.bench = async (speed = 1) => {
-  const t0 = performance.now(); await load(); log(`load ${(performance.now() - t0).toFixed(0)} ms`);
+  const t0 = performance.now(); await load({ threads: +new URLSearchParams(location.search).get('threads') || undefined }); log(`load ${(performance.now() - t0).toFixed(0)} ms`);
   const res = [];
   for (const text of TEXTS) {
     const s = performance.now(); let audioT = 0; const parts = [];
@@ -31,4 +31,24 @@ window.bench = async (speed = 1) => {
   return res;
 };
 if (location.search.includes('auto')) bench();
+// Throughput with n workers of t threads each, all making different sentences at once.
+window.para = async (n = 2, t = 4, speed = 1, rounds = 2) => {
+  const ws = Array.from({ length: n }, () => new Worker(new URL('bench-worker.js', import.meta.url), { type: 'module' }));
+  const ask = (w, m) => new Promise(r => { w.onmessage = e => r(e.data); w.postMessage(m); });
+  await Promise.all(ws.map(w => ask(w, { threads: t, warm: 1 })));
+  const s = performance.now();
+  const res = await Promise.all(ws.map(async (w, i) => { let a = 0; for (let k = 0; k < rounds; k++) a += (await ask(w, { threads: t, text: TEXTS[1] + ' ' + i + k, speed })).audio; return a; }));
+  const work = (performance.now() - s) / 1000, audio = res.reduce((a, b) => a + b, 0);
+  ws.forEach(w => w.terminate());
+  return { n, t, workPerAudioSec: +(work / audio).toFixed(3) };
+};
+// Throughput: how many seconds of speech each second of work makes, at model speed `speed`.
+window.rate = async (speed = 1) => {
+  await load({ threads: +new URLSearchParams(location.search).get('threads') || undefined });
+  await synth(TEXTS[1], { speed });
+  const s = performance.now(); let audio = 0;
+  for (let i = 0; i < 2; i++) for (const p of await synth(TEXTS[1] + ' ' + i, { speed })) audio += p.audio.length / 24000;
+  const work = (performance.now() - s) / 1000;
+  return { threads: +new URLSearchParams(location.search).get('threads') || 'default', workPerAudioSec: +(work / audio).toFixed(3) };
+};
 </script>

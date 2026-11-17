@@ -20,8 +20,10 @@ the OS gives Chrome. On Linux, Chrome only sees Google's online voices, and thos
 - Word timing is exact, not estimated. Each word is turned into sounds on its own (eSpeak NG
   via the `phonemizer` package), so every sound the model times belongs to one word. A word's
   start is the sum of the sound lengths before it.
-- Speed: up to 1.75x the model itself speaks faster. Above that, playback is sped up with
-  pitch kept, by our own WSOLA time stretch (`stretch.js`). Built-in voices skip speed
+- Speed (0.2.11): the model speaks at 1x and playback is sped up with pitch kept, by our own
+  WSOLA time stretch (`stretch.js`). It sounds clearer than a fast model, which swallows short
+  sounds. If the computer can't make speech fast enough, the model speeds up by just enough,
+  up to 1.75x. Speech is made by a pool of up to four workers (see PLAN.md, 0.2.11). Built-in voices skip speed
   measurement because their speed is exact.
 - Each sentence is made in short runs cut at punctuation (about 50 sounds first, doubling up
   to 110), and each run plays as soon as it is ready. The model's silence padding is trimmed
@@ -32,9 +34,8 @@ the OS gives Chrome. On Linux, Chrome only sees Google's online voices, and thos
   toolbar for every run over about 5 seconds, so the icon came and went while reading.
 - When the reader speaks a sentence, the service worker also sends the next three (up to
   about 600 characters) to be made ahead of time, in order, after the sentence itself.
-- The worker makes one part at a time for whatever is at the front of its queue (0.2.10). A
-  spoken sentence jumps the queue, so after a jump it starts once the part being made now is
-  done, not after a whole sentence the reader skipped. Restarting from a word after a pause or a speed change reuses audio already
+- Workers get one small piece at a time (plan a sentence, or make one run), most urgent
+  first, and one worker is kept free for the sentence playing (0.2.11). Restarting from a word after a pause or a speed change reuses audio already
   made for that sentence: it seeks to the word and changes the playback rate, so there is no
   wait.
 
