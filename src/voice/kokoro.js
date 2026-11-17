@@ -124,15 +124,16 @@ async function tokenize(text, lang) {
 
 // Groups words into short runs, cut at punctuation where possible. Each run is played as
 // soon as it is made, so speech starts quickly and a long sentence never waits on one big
-// run. Runs start short and double up to PART_MAX, so each is made while the one before it
-// plays. A run of about 110 sounds is about 7 seconds of speech.
-const FIRST_MAX = 50, PART_MAX = 110;
+// run. Runs start short and grow by about a third up to PART_MAX. Workers make the runs of a
+// sentence side by side, so each run is ready by the time the ones before it have played,
+// even at 3x. A run of about 110 sounds is about 7 seconds of speech at 1x.
+const FIRST_MAX = 30, PART_MAX = 110;
 function chunks(words) {
   const cost = w => w.ids.length + 1;
   const out = [];
   let i = 0;
   while (i < words.length) {
-    const max = Math.min(PART_MAX, FIRST_MAX * 2 ** out.length);
+    const max = Math.min(PART_MAX, Math.round(FIRST_MAX * 1.35 ** out.length));
     let rest = 0;
     for (let k = i; k < words.length; k++) rest += cost(words[k]);
     if (rest <= max * 1.25) { out.push(words.slice(i)); break; } // no short leftover run
@@ -155,14 +156,19 @@ export async function synth(text, opts = {}) {
   return out;
 }
 
-// Makes a text's audio one part at a time. speed is the model's own speed. The caller can
-// stop asking between parts, to make something more urgent first.
+// Makes a text's audio one part at a time. speed is the model's own speed.
 export async function* parts(text, { voice = 'af_heart', lang = 'en-US', speed = 1 } = {}) {
+  const groups = await plan(text, lang);
+  for (const [gi, g] of groups.entries()) yield await run(g, { voice, speed, gi, last: gi === groups.length - 1 });
+}
+
+// Splits a text into runs ready for the model. Runs don't depend on each other, so separate
+// workers can make the parts of one sentence at the same time.
+// Returns [{ ids, first: token index of each word, chars: each word's charIndex, punct }].
+export async function plan(text, lang = 'en-US') {
   await load();
   const words = await tokenize(text, lang);
-  const st = await style(voice);
-  const groups = chunks(words);
-  for (const [gi, group] of groups.entries()) {
+  return chunks(words).map(group => {
     const ids = [0], first = [];
     group.forEach((w, i) => {
       if (i) ids.push(vocab[' ']);
@@ -170,31 +176,34 @@ export async function* parts(text, { voice = 'af_heart', lang = 'en-US', speed =
       ids.push(...w.ids);
     });
     ids.push(0);
-    const n = Math.min(ids.length - 2, 509);
-    const out = await session.run({
-      input_ids: new ort.Tensor('int64', BigInt64Array.from(ids, BigInt), [1, ids.length]),
-      style: new ort.Tensor('float32', st.slice(n * 256, n * 256 + 256), [1, 256]),
-      speed: new ort.Tensor('float32', [speed], [1]),
-    });
-    const dur = out['/encoder/Clip_output_0'].data;
-    const at = [];
-    let f = 0;
-    for (let i = 0; i < dur.length; i++) { at.push(f); f += Number(dur[i]); }
-    let audio = out.waveform.data;
-    const times = first.map(i => (at[i] * HOP) / SR);
-    // The model pads each run with silence at both ends. Where runs of one sentence join,
-    // keep only a short pause, or a comma's worth after punctuation.
-    let from = 0, to = audio.length;
-    if (gi > 0) from = Math.max(0, Math.round((times[0] - 0.05) * SR));
-    if (gi < groups.length - 1) {
-      while (to > from && Math.abs(audio[to - 1]) < 0.02) to--;
-      to = Math.min(audio.length, to + Math.round((PUNCT_IDS.has(group.at(-1).ids.at(-1)) ? 0.2 : 0.05) * SR));
-    }
-    if (from || to < audio.length) audio = audio.slice(from, to);
-    const part = {
-      audio,
-      words: group.map((w, i) => ({ charIndex: w.charIndex, t: times[i] - from / SR })),
-    };
-    yield part;
+    return { ids, first, chars: group.map(w => w.charIndex), punct: PUNCT_IDS.has(group.at(-1).ids.at(-1)) };
+  });
+}
+
+// Makes one run's audio. gi is its place in the sentence and last says if it ends it.
+export async function run(g, { voice = 'af_heart', speed = 1, gi = 0, last = true } = {}) {
+  await load();
+  const st = await style(voice);
+  const n = Math.min(g.ids.length - 2, 509);
+  const out = await session.run({
+    input_ids: new ort.Tensor('int64', BigInt64Array.from(g.ids, BigInt), [1, g.ids.length]),
+    style: new ort.Tensor('float32', st.slice(n * 256, n * 256 + 256), [1, 256]),
+    speed: new ort.Tensor('float32', [speed], [1]),
+  });
+  const dur = out['/encoder/Clip_output_0'].data;
+  const at = [];
+  let f = 0;
+  for (let i = 0; i < dur.length; i++) { at.push(f); f += Number(dur[i]); }
+  let audio = out.waveform.data;
+  const times = g.first.map(i => (at[i] * HOP) / SR);
+  // The model pads each run with silence at both ends. Where runs of one sentence join,
+  // keep only a short pause, or a comma's worth after punctuation.
+  let from = 0, to = audio.length;
+  if (gi > 0) from = Math.max(0, Math.round((times[0] - 0.05) * SR));
+  if (!last) {
+    while (to > from && Math.abs(audio[to - 1]) < 0.02) to--;
+    to = Math.min(audio.length, to + Math.round((g.punct ? 0.2 : 0.05) * SR));
   }
+  if (from || to < audio.length) audio = audio.slice(from, to);
+  return { audio, words: g.chars.map((c, i) => ({ charIndex: c, t: times[i] - from / SR })) };
 }

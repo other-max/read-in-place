@@ -141,6 +141,7 @@ https://navica.llc/tools/glint-reader/ (also the manifest `homepage_url`)
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
+| 0.2.11 | 2026-11-16 | Built-in voices sound clearer at fast speeds: the voice speaks at its natural pace and the audio is sped up, instead of rushing the voice. Speech is made by several workers at once on computers with the cores and memory for it, so fast reading keeps up, and moving with the keys starts sooner. | Draft |
 | 0.2.10 | 2026-11-16 | Built-in voices start right away after a jump or at the top of a page, instead of finishing a sentence the reader skipped. Pages that redraw their text, such as web apps, no longer make the reader repeat sentences or lose its highlight. Text in a frame from another site, such as Claude's document view, can be read after a one-time OK for that site. Adds optional host permissions, asked for one site at a time. | Draft |
 | 0.2.9 | 2026-11-13 | The start shortcut is now Alt+Shift+G (Option+Shift+G on a Mac). Chrome reserves Alt+Shift+R, so the old shortcut never worked. The settings page and toolbar tooltip show the shortcut Chrome assigned, and say when none is set. | Draft |
 | 0.2.8 | 2026-11-13 | Built-in voices read smoothly: long sentences no longer pause partway, the next few sentences are made ahead of time, and Chrome's media icon no longer flickers in the toolbar while reading. | Draft |

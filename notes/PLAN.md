@@ -4,7 +4,7 @@ Goal: read any normal web page aloud in place, with the spoken word highlighted 
 page, click-to-start, keyboard navigation, and adjustable speed. No reading mode, no popup
 window, no layout changes.
 
-Status: v0.2.10 (renamed from Read in Place in 0.2.0). v0.1.2 was built and tested by hand in Chrome. All 69 tests on the in-page suite pass.
+Status: v0.2.11 (renamed from Read in Place in 0.2.0). v0.1.2 was built and tested by hand in Chrome. All 69 tests on the in-page suite pass.
 
 ## Architecture (as built)
 
@@ -232,5 +232,34 @@ read at all.
 - Slurring at 2x to 3x: the model runs at up to 1.75x and the rest is a time stretch. A
   slower model speed costs more work. On the 16-core test machine, work per second heard at
   3x is about 0.83 s at model speed 1.75 and 0.98 s at 1.5, so 1.75 stays until a listen on
-  `test/voice-compare.html` says otherwise.
+  `test/voice-compare.html` says otherwise. The listen picked E (model at 1x, all stretch):
+  see 0.2.11.
+
+## Clear fast speech (0.2.11)
+
+Max compared the five ways on `test/voice-compare.html` and liked E best: the model at 1x,
+with all of the speed-up done by the stretch. One model can't make that fast enough past
+about 2x (0.48 s of work per second of speech with 8 threads, and more threads don't help),
+so the offscreen page now runs a pool of workers:
+
+| Workers x threads (16 cores) | Work per second of speech |
+|---|---|
+| 1 x 8 (before) | 0.48 s |
+| 2 x 4 | 0.35 s |
+| 4 x 3 | 0.25 s |
+
+- Each sentence is planned into runs once, then any free worker makes any run, so the runs of
+  one long sentence are made side by side. Runs grow by about a third (30 sounds first), so
+  each is ready by the time the ones before it have played.
+- One worker stays free for the sentence playing, so a jump never waits for runs of skipped
+  sentences (a model run can't be stopped).
+- Model speed adapts: 1x when the pool keeps up, faster by just enough when it doesn't (fewer
+  cores, workers still loading), up to 1.75x. On the 16-core test machine: 1x at 2x and 2.5x,
+  1.125x to 1.25x at 3x.
+- Workers: up to 4, one per 4 cores and per 2 GB of memory. Each holds the model, about
+  280 MB, so reading uses about 1.1 GB here. All load when reading starts; extras close after
+  five minutes of rest.
+- Measured in headless Chrome with the extension at 3x on a long article: no gaps once
+  reading is going. First word on a fresh start: about 2.5 s (1.5 s before). After a
+  paragraph jump: about 1.7 to 2 s (7.8 s on 0.2.10).
 

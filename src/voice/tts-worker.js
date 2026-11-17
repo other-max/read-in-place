@@ -1,50 +1,21 @@
-// Runs the voice model off the offscreen page's main thread, so word timing stays smooth
-// while the next sentence is being made. Jobs are made one part at a time, always for the
-// job at the front of the queue. A spoken job jumps the queue, so it starts after the part
-// being made now, not after a whole sentence the reader may have skipped.
-import { load, parts } from './kokoro.js';
+// One voice model, run off the offscreen page's main thread. The page keeps a few of these
+// and hands each one small piece of work at a time: plan a sentence into runs, or make one
+// run's audio. So the page can always give the next free worker the most urgent piece, and
+// several workers can share one long sentence.
+import { load, plan, run } from './kokoro.js';
 
-const queue = [];
-let busy = false;
-
-self.onmessage = ({ data: m }) => {
-  if (m.type === 'warm') load().catch(e => self.postMessage({ type: 'error', key: '', message: String(e) }));
-  else if (m.type === 'synth') {
-    const i = queue.findIndex(j => j.key === m.key);
-    if (i >= 0) queue.splice(i, 1);
-    if (m.urgent) queue.unshift(m); else queue.push(m);
-    pump();
-  } else if (m.type === 'bump') {
-    const i = queue.findIndex(j => j.key === m.key);
-    if (i > 0) queue.unshift(...queue.splice(i, 1));
-  } else if (m.type === 'drop') {
-    // Forget queued prefetches that aren't wanted any more.
-    for (let i = queue.length - 1; i >= 0; i--) if (!m.keep.includes(queue[i].key)) queue.splice(i, 1);
+self.onmessage = async ({ data: m }) => {
+  try {
+    if (m.type === 'warm') {
+      await load({ threads: m.threads });
+      self.postMessage({ type: 'ready' });
+    } else if (m.type === 'plan') {
+      self.postMessage({ type: 'plan', job: m.job, groups: await plan(m.text, m.lang) });
+    } else if (m.type === 'run') {
+      const p = await run(m.group, { voice: m.voice, speed: m.speed, gi: m.gi, last: m.last });
+      self.postMessage({ type: 'part', job: m.job, gi: m.gi, audio: p.audio, words: p.words }, [p.audio.buffer]);
+    }
+  } catch (e) {
+    self.postMessage({ type: m.type === 'warm' ? 'loadError' : 'error', job: m.job, message: String(e?.message || e) });
   }
 };
-
-const remove = job => { const i = queue.indexOf(job); if (i >= 0) queue.splice(i, 1); };
-
-async function pump() {
-  if (busy) return;
-  busy = true;
-  while (queue.length) {
-    const job = queue[0];
-    try {
-      job.gen ||= parts(job.text, { voice: job.voice, lang: job.lang, speed: job.speed });
-      const r = await job.gen.next();
-      if (r.done) {
-        remove(job);
-        self.postMessage({ type: 'done', job: job.job, key: job.key });
-      } else {
-        const p = r.value;
-        self.postMessage({ type: 'part', job: job.job, key: job.key, audio: p.audio, words: p.words },
-          [p.audio.buffer]);
-      }
-    } catch (e) {
-      remove(job);
-      self.postMessage({ type: 'error', job: job.job, key: job.key, message: String(e?.message || e) });
-    }
-  }
-  busy = false;
-}
