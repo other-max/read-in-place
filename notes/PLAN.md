@@ -263,3 +263,6 @@ so the offscreen page now runs a pool of workers:
   reading is going. First word on a fresh start: about 2.5 s (1.5 s before). After a
   paragraph jump: about 1.7 to 2 s (7.8 s on 0.2.10).
 
+- Max listened in real Chrome on 2026-11-17 at his usual 2x to 3x and said it works really
+  well: smooth, with no pauses or media icon. Still open: the frame Allow window has not been
+  tried by hand, and the live privacy page in navica-marketing still lacks the frames section.
