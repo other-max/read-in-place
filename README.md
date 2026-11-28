@@ -25,6 +25,9 @@ where it was running.
 - Click any text to read from that word. Alt+click reads a link instead of following it.
 - Space pauses. Right and Left move by sentence. Down and Up move by paragraph.
 - `=` and `-` change speed. `0` resets to 1x. Esc stops.
+- A knob or macropad that sends F14, F15, and F16: turn to move by paragraph, click to start,
+  pause, or resume, double click for faster, hold for slower, and tap then hold to stop. To
+  start with a click on a page Glint isn't on yet, turn on the knob setting in Options.
 - The pill in the bottom-right corner shows speed and a pause button. Hover it for stop,
   settings, and speed buttons, with each key shown above its button.
 - Settings (right-click the toolbar icon, then Options): voice, default speed, highlight

@@ -10,6 +10,7 @@ WHAT IT DOES
 • Fast when you want it. Speed runs from half speed to the fastest your voice can really go. On-device voices often reach 4x or more.
 • Honest speeds. Glint Reader measures how fast your voice can really go, silently, so each speed step is the speed you actually hear.
 • Keyboard first. Space pauses. The arrow keys move by sentence or paragraph. = and - change speed. 0 goes back to 1x. Esc stops.
+• Works with a knob. A macropad knob that sends F14, F15, and F16 moves by paragraph, pauses, changes speed, and stops.
 • Small corner controls. A pill in the corner shows the speed and a pause button. Hover it to change speed, open settings, or stop.
 • Built-in voices. Four natural voices come with Glint Reader and run entirely on your computer, with exact word highlighting. They work even where Chrome has no voices of its own.
 • Your voices, your colors. Choose a built-in voice or any voice installed in Chrome or on your computer, and pick the highlight colors.
