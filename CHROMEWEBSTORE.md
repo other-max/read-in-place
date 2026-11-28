@@ -141,6 +141,7 @@ https://navica.llc/tools/glint-reader/ (also the manifest `homepage_url`)
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
+| 0.2.13 | 2026-11-28 | A knob tap followed by a hold stops reading and closes the reader. | Draft |
 | 0.2.12 | 2026-11-28 | Works with a knob or macropad that sends F14, F15, and F16: turn to move by paragraph, click to pause or resume, double click for faster, and hold for slower. A quick spin lands before speaking. The keys work even while typing in a box. A new opt-in setting lets a knob click start reading on any site; it asks for access to all sites and only listens for that key. | Draft |
 | 0.2.11 | 2026-11-16 | Built-in voices sound clearer at fast speeds: the voice speaks at its natural pace and the audio is sped up, instead of rushing the voice. Speech is made by several workers at once on computers with the cores and memory for it, so fast reading keeps up, and moving with the keys starts sooner. | Draft |
 | 0.2.10 | 2026-11-16 | Built-in voices start right away after a jump or at the top of a page, instead of finishing a sentence the reader skipped. Pages that redraw their text, such as web apps, no longer make the reader repeat sentences or lose its highlight. Text in a frame from another site, such as Claude's document view, can be read after a one-time OK for that site. Adds optional host permissions, asked for one site at a time. | Draft |

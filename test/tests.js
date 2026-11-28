@@ -289,6 +289,18 @@
       if (rd.st.rate !== 1) throw `rate ${rd.st.rate} after hold`;
       if (rd.state !== 'playing') throw `${rd.state} after hold`;
     },
+    async 'knob: tap and hold stops the reader'() {
+      scrollTo(0, 0);
+      await fresh();
+      P.fake.msPerWord = 2000;
+      knobDown(); knobUp(); await wait(50); knobDown();
+      await wait(R.knob.HOLD + 50);
+      knobUp();
+      if (rd.state !== 'off') throw rd.state;
+      await wait(R.knob.DOUBLE + 50);
+      if (rd.state !== 'off') throw `${rd.state} after release`;
+      if (P._store.rate !== 1) throw `rate ${P._store.rate}`;
+    },
     async 'knob: click starts reading, even with focus in a text box'() {
       rd.stop();
       R.testLog.length = 0;

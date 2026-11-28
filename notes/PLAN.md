@@ -4,7 +4,7 @@ Goal: read any normal web page aloud in place, with the spoken word highlighted 
 page, click-to-start, keyboard navigation, and adjustable speed. No reading mode, no popup
 window, no layout changes.
 
-Status: v0.2.12 (renamed from Read in Place in 0.2.0). v0.1.2 was built and tested by hand in Chrome. All 75 tests on the in-page suite pass.
+Status: v0.2.13 (renamed from Read in Place in 0.2.0). v0.1.2 was built and tested by hand in Chrome. All 76 tests on the in-page suite pass.
 
 ## Architecture (as built)
 
@@ -81,6 +81,7 @@ options page (options/options.html)
 | Knob: next / previous paragraph | F15 / F14 (turn) | |
 | Knob: start, pause, resume | F16 click | |
 | Knob: faster / slower | F16 double click / hold | |
+| Knob: stop | F16 tap, then hold | |
 
 - **Knob keys (0.2.12, `content/knob.js`).** For a macropad knob (Max's DOIO KB16) that sends
   F14, F15, and F16. Matched by `e.code` too, since some layouts name these keys XF86Launch5 to 7.
