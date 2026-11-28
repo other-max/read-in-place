@@ -19,6 +19,15 @@
     target.dispatchEvent(new KeyboardEvent('keyup', { key: k, code: k, bubbles: true, cancelable: true }));
     return ev;
   };
+  const knob = (k, target = window, extra = {}) => key(k, target, { code: k, ...extra });
+  const knobDown = (target = window) => {
+    const ev = new KeyboardEvent('keydown', { key: 'F16', code: 'F16', bubbles: true, cancelable: true });
+    target.dispatchEvent(ev);
+    return ev;
+  };
+  const knobUp = (target = window) =>
+    target.dispatchEvent(new KeyboardEvent('keyup', { key: 'F16', code: 'F16', bubbles: true, cancelable: true }));
+  const knobClick = async () => { knobDown(); knobUp(); await wait(R.knob.DOUBLE + 50); };
   const blockText = id => {
     const m = M.build();
     return m.blocks.filter(b => b.el.id === id).map(b => norm(b.text));
@@ -232,6 +241,83 @@
       if (!lastSpeak().startsWith('Second paragraph')) throw lastSpeak();
       key('ArrowUp');
       if (!lastSpeak().startsWith('The first paragraph')) throw lastSpeak();
+    },
+    async 'knob: a quick spin moves three paragraphs and speaks once'() {
+      scrollTo(0, 0);
+      await fresh();
+      P.fake.msPerWord = 2000;
+      const b0 = rd.st.pos.b, n0 = speaks().length;
+      for (let i = 0; i < 3; i++) knob('F15');
+      if (speaks().length !== n0) throw 'spoke before the spin settled';
+      if (rd.st.pos.b !== b0 + 3) throw `moved to ${rd.st.pos.b}, from ${b0}`;
+      await waitFor(() => speaks().length > n0, 1000);
+      await wait(R.knob.SETTLE + 50);
+      if (speaks().length !== n0 + 1) throw `${speaks().length - n0} speaks`;
+      const want = norm(rd.st.model.blocks[b0 + 3].text).slice(0, 15);
+      if (!norm(lastSpeak()).startsWith(want)) throw lastSpeak();
+      knob('F14');
+      if (rd.st.pos.b !== b0 + 2) throw `back to ${rd.st.pos.b}`;
+    },
+    async 'knob: click pauses, a turn while paused moves without speaking, click resumes there'() {
+      scrollTo(0, 0);
+      await fresh();
+      P.fake.msPerWord = 2000;
+      await knobClick();
+      if (rd.state !== 'paused') throw rd.state;
+      const b0 = rd.st.pos.b, n0 = speaks().length;
+      knob('F15');
+      await wait(R.knob.SETTLE + 50);
+      if (speaks().length !== n0 || rd.state !== 'paused') throw 'spoke while paused';
+      if (!sentText()) throw 'no highlight after the turn';
+      await knobClick();
+      if (rd.state !== 'playing') throw rd.state;
+      const want = norm(rd.st.model.blocks[b0 + 1].text).slice(0, 15);
+      if (!norm(lastSpeak()).startsWith(want)) throw lastSpeak();
+    },
+    async 'knob: double click is faster, hold is slower, neither pauses'() {
+      scrollTo(0, 0);
+      await fresh();
+      P.fake.msPerWord = 2000;
+      knobDown(); knobUp(); await wait(50); knobDown(); knobUp();
+      await wait(R.knob.DOUBLE + 50);
+      if (rd.st.rate !== 1.25) throw `rate ${rd.st.rate} after double click`;
+      if (rd.state !== 'playing') throw `${rd.state} after double click`;
+      knobDown();
+      await wait(R.knob.HOLD + 50);
+      knobUp();
+      await wait(R.knob.DOUBLE + 50);
+      if (rd.st.rate !== 1) throw `rate ${rd.st.rate} after hold`;
+      if (rd.state !== 'playing') throw `${rd.state} after hold`;
+    },
+    async 'knob: click starts reading, even with focus in a text box'() {
+      rd.stop();
+      R.testLog.length = 0;
+      const ta = document.querySelector('textarea');
+      ta.focus();
+      try {
+        const ev = knobDown(ta);
+        knobUp(ta);
+        if (!ev.defaultPrevented) throw 'page also got the key';
+        await wait(R.knob.DOUBLE + 50);
+        if (rd.state !== 'playing') throw rd.state;
+      } finally { ta.blur(); }
+    },
+    async 'knob: the key code alone is enough (key names vary by keyboard layout)'() {
+      scrollTo(0, 0);
+      P.fake.msPerWord = 400;
+      await fresh();
+      const b0 = rd.st.pos.b;
+      knob('F15', window, { key: 'Unidentified' });
+      if (rd.st.pos.b !== b0 + 1) throw `at ${rd.st.pos.b}`;
+    },
+    async 'knob: a start from a knob press elsewhere never stops a reader'() {
+      await fresh();
+      P._knobStart();
+      if (rd.state !== 'playing') throw rd.state;
+      rd.stop();
+      P._knobStart();
+      await waitFor(() => rd.state === 'playing');
+      if (rd.state !== 'playing') throw rd.state;
     },
     async 'keys: speed steps, caps at voice max, resets'() {
       scrollTo(0, 0);

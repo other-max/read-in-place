@@ -28,7 +28,7 @@ Accessibility (alternative: Productivity)
 **Single Purpose**
 Glint Reader reads the current web page aloud and highlights each word on the page as it is
 spoken. The user starts and stops it on a tab, or reads selected text from the right-click
-menu, moves through the text with the keyboard or by
+menu, moves through the text with the keyboard, a knob, or by
 clicking, and changes the speed and voice.
 
 **Primary Language**
@@ -64,11 +64,11 @@ Render with `store/screenshots/render.sh` (headless Chrome, real content scripts
 | tts | permissions | Speaks the page's text with the voices available in Chrome, and receives word events so the extension can highlight the word being spoken. Also speaks a short sentence silently (volume 0) at rising speeds to measure how fast the user's voice can really go. |
 | storage | permissions | Saves the user's settings (voice, speed, and highlight colors) and each measured voice's speed table and pace, so the speed shown matches the speed heard. Nothing is sent anywhere. |
 | activeTab | permissions | Gives access to the current tab only when the user presses the shortcut, clicks the toolbar icon, or picks a Glint Reader item from the right-click menu there. The extension can't see any page otherwise. |
-| scripting | permissions | Injects the reader's scripts and highlight styles into the tab the user just started it on, using the access activeTab grants. All scripts ship in the package. |
+| scripting | permissions | Injects the reader's scripts and highlight styles into the tab the user just started it on, using the access activeTab grants. If the user turns on the knob start setting, also registers the small key listener described under optional host permissions. All scripts ship in the package. |
 | contextMenus | permissions | Adds a Glint Reader submenu with "Read aloud" and "Read aloud from here" to the right-click menu when text is selected. Choosing one starts the reader on that tab, which grants activeTab access the same way the toolbar icon does. |
 | ttsEngine | permissions | Registers Glint Reader's four built-in voices ("Glint built-in") as a Chrome speech engine, so they work on computers with no usable system voices. Speech is made on the device by a voice model that ships in the package. |
 | offscreen | permissions | Opens one hidden extension page that runs the built-in voice model and plays its audio, since a service worker can't play sound. It opens only while a built-in voice is speaking. |
-| http://\*/\*, https://\*/\* | optional_host_permissions | Nothing is granted at install. When the user picks Read aloud on text inside a frame from another site (for example a document an app shows in its own frame), activeTab doesn't reach that frame. Glint Reader then opens a small window that asks to read frames from that one site, and Chrome asks the user to confirm. Only that site is granted. |
+| http://\*/\*, https://\*/\* | optional_host_permissions | Nothing is granted at install. When the user picks Read aloud on text inside a frame from another site (for example a document an app shows in its own frame), activeTab doesn't reach that frame. Glint Reader then opens a small window that asks to read frames from that one site, and Chrome asks the user to confirm. Only that site is granted. Separately, if the user turns on "Start reading with a knob click on any site" in settings, Glint Reader asks for all http and https sites and registers one small script (content/knob-start.js) on them. It only listens for the F16 key, which a knob or macropad sends, and then asks the extension to start reading on that tab. It reads no page content. Turning the setting off unregisters the script and gives the access back. |
 | (none) | host_permissions | None requested. |
 
 **Remote code:** No. All code ships in the package, including the voice model and its
@@ -141,6 +141,7 @@ https://navica.llc/tools/glint-reader/ (also the manifest `homepage_url`)
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
+| 0.2.12 | 2026-11-28 | Works with a knob or macropad that sends F14, F15, and F16: turn to move by paragraph, click to pause or resume, double click for faster, and hold for slower. A quick spin lands before speaking. The keys work even while typing in a box. A new opt-in setting lets a knob click start reading on any site; it asks for access to all sites and only listens for that key. | Draft |
 | 0.2.11 | 2026-11-16 | Built-in voices sound clearer at fast speeds: the voice speaks at its natural pace and the audio is sped up, instead of rushing the voice. Speech is made by several workers at once on computers with the cores and memory for it, so fast reading keeps up, and moving with the keys starts sooner. | Draft |
 | 0.2.10 | 2026-11-16 | Built-in voices start right away after a jump or at the top of a page, instead of finishing a sentence the reader skipped. Pages that redraw their text, such as web apps, no longer make the reader repeat sentences or lose its highlight. Text in a frame from another site, such as Claude's document view, can be read after a one-time OK for that site. Adds optional host permissions, asked for one site at a time. | Draft |
 | 0.2.9 | 2026-11-13 | The start shortcut is now Alt+Shift+G (Option+Shift+G on a Mac). Chrome reserves Alt+Shift+R, so the old shortcut never worked. The settings page and toolbar tooltip show the shortcut Chrome assigned, and say when none is set. | Draft |

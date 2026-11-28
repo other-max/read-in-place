@@ -9,7 +9,7 @@
     4, 4.5, 5, 5.5, 6, 7, 8, 9, 10];
 
   const CONTENT_FILES = ['shared/common.js', 'content/platform.js', 'content/text-model.js',
-    'content/highlight.js', 'content/hud.js', 'content/reader.js', 'content/main.js'];
+    'content/highlight.js', 'content/hud.js', 'content/reader.js', 'content/main.js', 'content/knob.js'];
 
   // macOS novelty and legacy voices: usable, but never picked automatically.
   const NOVELTY = new Set(['Albert', 'Bad News', 'Bahh', 'Bells', 'Boing', 'Bubbles', 'Cellos',

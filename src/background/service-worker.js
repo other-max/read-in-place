@@ -147,6 +147,9 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
     case 'frameAllowed': // from options/allow.html, after the user said yes
       toPage({ id: msg.tabId }, { type: 'read', toEnd: msg.toEnd }, msg.frameId);
       break;
+    case 'knobStart': // content/knob-start.js: a knob press on a page the reader isn't on yet
+      if (tabId != null && frameId === 0) toPage(sender.tab, { type: 'knobStart' }, 0);
+      break;
     case 'openSettings':
       chrome.runtime.openOptionsPage();
       break;

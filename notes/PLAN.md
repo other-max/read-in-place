@@ -4,7 +4,7 @@ Goal: read any normal web page aloud in place, with the spoken word highlighted 
 page, click-to-start, keyboard navigation, and adjustable speed. No reading mode, no popup
 window, no layout changes.
 
-Status: v0.2.11 (renamed from Read in Place in 0.2.0). v0.1.2 was built and tested by hand in Chrome. All 69 tests on the in-page suite pass.
+Status: v0.2.12 (renamed from Read in Place in 0.2.0). v0.1.2 was built and tested by hand in Chrome. All 75 tests on the in-page suite pass.
 
 ## Architecture (as built)
 
@@ -78,6 +78,21 @@ options page (options/options.html)
 | Reset to 1x | `0` | |
 | Read from here | Click text (Alt+click on links) | |
 | Settings | | ⚙ |
+| Knob: next / previous paragraph | F15 / F14 (turn) | |
+| Knob: start, pause, resume | F16 click | |
+| Knob: faster / slower | F16 double click / hold | |
+
+- **Knob keys (0.2.12, `content/knob.js`).** For a macropad knob (Max's DOIO KB16) that sends
+  F14, F15, and F16. Matched by `e.code` too, since some layouts name these keys XF86Launch5 to 7.
+  They work in text boxes (claude.ai keeps focus in its composer) because no app types with
+  them. Timings match `claude-read-aloud`'s knob reader: speak 180 ms after the last turn,
+  double click within 300 ms, hold 500 ms. Speed steps are Glint's own, not 0.1x. chrome.commands
+  can't bind F13 and up, so the content script handles them, which means the tab must have
+  focus. On the desktop, knob_reader only acts while Claude desktop has focus, so one turn
+  never moves both readers.
+- **Starting with the knob is opt-in.** The reader isn't on a tab until it's started, so a knob
+  click on a fresh tab needs a listener there. The setting registers `content/knob-start.js` on
+  all sites (optional host permissions), which only listens for F16 and asks the worker to start.
 
 ## Testing
 

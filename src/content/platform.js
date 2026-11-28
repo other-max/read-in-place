@@ -2,7 +2,7 @@
 (() => {
   const R = (globalThis.__rip ||= {});
   if (R.platform) return;
-  const L = { tts: [], toggle: [], read: [], preempted: [], settings: [], notice: [] };
+  const L = { tts: [], toggle: [], read: [], preempted: [], settings: [], notice: [], knobStart: [] };
 
   const send = msg => {
     try {
@@ -28,6 +28,9 @@
   chrome.runtime.onMessage.addListener((msg, _sender, respond) => {
     if (msg.type === 'toggle') {
       L.toggle.forEach(f => f());
+      respond({ ok: true });
+    } else if (msg.type === 'knobStart') {
+      L.knobStart.forEach(f => f());
       respond({ ok: true });
     } else if (msg.type === 'read') {
       L.read.forEach(f => f(msg.toEnd));

@@ -1,6 +1,6 @@
 # Privacy Policy for Glint Reader
 
-Effective: 2026-11-16
+Effective: 2026-11-28
 
 Published at https://navica.llc/tools/glint-reader/privacy/. Keep this file and that page in step.
 
@@ -19,6 +19,11 @@ nothing, and it sends nothing to us.
   aloud there, Glint Reader asks to read frames from that one site. If you allow it, Chrome
   remembers that until you take it back in the extension's settings. The extension still reads
   that text only when you start it, and handles it the same way as any page text.
+- **One key on every site, only if you turn it on.** The setting "Start reading with a knob
+  click on any site" asks Chrome to let Glint Reader see all sites. With it on, a small script
+  on each page listens for the F16 key, which a knob or macropad sends, and asks the extension
+  to start reading there. It ignores every other key and reads no page text until you start
+  reading. Turning the setting off removes the script and gives the access back.
 
 ## What the extension stores
 
@@ -48,7 +53,7 @@ covers that text. Choose an on-device voice if you want nothing to leave your co
 - We don't collect, sell, or share any data. The extension has no servers, no account, and no
   analytics.
 - The extension doesn't read pages you haven't started it on, and it doesn't keep any record of
-  the pages you read.
+  the pages you read. The knob setting above listens for one key and reads nothing else.
 - It loads no code or voice data from outside the extension.
 
 ## Open source

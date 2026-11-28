@@ -18,6 +18,7 @@ section { background: var(--card); border: 1px solid var(--line); border-radius:
   padding: 16px; margin-bottom: 16px; }
 label { display: block; font-weight: 600; margin-bottom: 6px; }
 label.color { display: flex; align-items: center; gap: 8px; font-weight: 400; margin: 0; }
+label.check { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; }
 select { width: 100%; padding: 8px; font: inherit; border-radius: 6px;
   border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
 button { font: inherit; padding: 7px 14px; border-radius: 6px; border: 1px solid var(--line);

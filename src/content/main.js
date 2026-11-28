@@ -6,6 +6,7 @@
   const rd = R.reader, P = R.platform;
 
   P.on('toggle', () => rd.toggle());
+  P.on('knobStart', () => { if (rd.state === 'off') rd.start(); }); // never stops a reader
   P.on('read', toEnd => rd.readSelection(toEnd));
   P.on('tts', (id, ev) => rd.onTts(id, ev));
   P.on('preempted', () => rd.pause());

@@ -16,5 +16,7 @@ globalThis.chrome = {
   },
   runtime: { sendMessage: async () => ({}) },
   tabs: { create: () => {} },
+  permissions: { contains: async () => false, request: async () => false, remove: async () => true },
+  scripting: { getRegisteredContentScripts: async () => [] },
   commands: { getAll: async () => [{ name: 'toggle-reader', shortcut: 'Alt+Shift+G' }] },
 };

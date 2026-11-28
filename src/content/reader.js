@@ -213,7 +213,8 @@
 
   // ---- speaking ----
 
-  function clearEst() { clearTimeout(st.est); st.est = null; }
+  // Also drops a speak waiting for a knob to settle (nav).
+  function clearEst() { clearTimeout(st.est); st.est = null; clearTimeout(st.settle); }
 
   function speak() {
     clearEst();
@@ -372,7 +373,9 @@
     return { b, s: 0, off: M.sentences(st.model.blocks[b])[0].start };
   }
 
-  function nav(unit, dir) {
+  // settle: wait this many ms after the last move before speaking, so a quick spin of a knob
+  // lands first and speaks once.
+  function nav(unit, dir, settle = 0) {
     if (st.state === 'off') return;
     if (needsRebuild()) rebuildKeeping(false);
     const b = block(), s = sent();
@@ -390,8 +393,15 @@
     if (pastEnd(p, endBound())) st.until = null; // moved past the selection: read on
     st.pos = p;
     st.userScrollAt = 0;
-    if (st.state === 'playing') speak();
-    else { paintSentence(); paintWord(p.off); }
+    if (st.state === 'playing' && !settle) return speak();
+    if (st.state === 'playing') {
+      clearEst();
+      st.utt = null;
+      P.stop();
+      st.settle = setTimeout(() => { if (st.state === 'playing') speak(); }, settle);
+    }
+    paintSentence();
+    paintWord(p.off);
   }
 
   // ---- public controls ----

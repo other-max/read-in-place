@@ -57,6 +57,22 @@
       <p class="hint" id="shortcut-note"></p>
       <button id="shortcuts" type="button">Change the start shortcut</button>
     </section>
+
+    <section>
+      <h2>Knob</h2>
+      <p class="hint">A knob or macropad set to send <kbd>F14</kbd> (turn back), <kbd>F15</kbd> (turn forward), and <kbd>F16</kbd> (press) controls reading. These keys work even while you are typing in a box.</p>
+      <table>
+        <tbody>
+          <tr><td>Turn</td><td>Next or previous paragraph</td></tr>
+          <tr><td>Click</td><td>Start, pause, or resume</td></tr>
+          <tr><td>Double click</td><td>Faster</td></tr>
+          <tr><td>Hold</td><td>Slower</td></tr>
+        </tbody>
+      </table>
+      <label class="check"><input type="checkbox" id="knobStart"> Start reading with a knob click on any site</label>
+      <p class="hint">Without this, start with the shortcut or the toolbar icon first, and then the knob works on that tab. With it, Chrome asks to let Glint Reader see all sites. It only listens for the F16 key. It reads nothing until you start reading. Reload open tabs after turning it on.</p>
+      <p class="status" id="knob-note" role="status"></p>
+    </section>
   </main>
   <script src="../shared/common.js"></script>
   <script src="options.js"></script>

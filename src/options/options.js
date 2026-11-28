@@ -116,6 +116,35 @@ async function showShortcut() {
     'No start shortcut is set, so another extension may be using it. Choose one below, or click the toolbar icon.';
 }
 
+// "Start with a knob": a tiny script on every site that only listens for F16 (knob-start.js).
+const ALL_SITES = ['https://*/*', 'http://*/*'];
+const KNOB_SCRIPT = { id: 'knob-start', js: ['content/knob-start.js'], matches: ALL_SITES,
+  runAt: 'document_idle', persistAcrossSessions: true };
+
+async function knobOn() {
+  const have = await chrome.scripting.getRegisteredContentScripts({ ids: [KNOB_SCRIPT.id] });
+  return have.length > 0 && await chrome.permissions.contains({ origins: ALL_SITES });
+}
+
+async function knobSetup() {
+  const box = $('knobStart');
+  box.checked = await knobOn();
+  box.addEventListener('change', async () => {
+    $('knob-note').textContent = '';
+    if (box.checked) {
+      const ok = await chrome.permissions.request({ origins: ALL_SITES }).catch(() => false);
+      if (!ok) { box.checked = false; $('knob-note').textContent = 'Not allowed, so the knob starts nothing.'; return; }
+      await chrome.scripting.unregisterContentScripts({ ids: [KNOB_SCRIPT.id] }).catch(() => {});
+      await chrome.scripting.registerContentScripts([KNOB_SCRIPT]);
+      $('knob-note').textContent = 'On. Reload open tabs to use it there.';
+    } else {
+      await chrome.scripting.unregisterContentScripts({ ids: [KNOB_SCRIPT.id] }).catch(() => {});
+      await chrome.permissions.remove({ origins: ALL_SITES }).catch(() => {});
+      $('knob-note').textContent = 'Off.';
+    }
+  });
+}
+
 async function init() {
   showShortcut();
   addEventListener('focus', showShortcut); // back from Chrome's shortcuts page
@@ -142,6 +171,7 @@ async function init() {
   }
   $('test').addEventListener('click', test);
   $('measure').addEventListener('click', measure);
+  knobSetup();
   $('shortcuts').addEventListener('click', () =>
     chrome.tabs.create({ url: 'chrome://extensions/shortcuts' }));
 }
